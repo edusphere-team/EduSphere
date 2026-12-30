@@ -1,0 +1,131 @@
+{
+  "info": {
+    "name": "EduSphere Phase 8 — Transfers, Certificates, Reports and Audit",
+    "description": "Apply migrations 001–007 first. Sign in as an account with the matching role permissions. The transfer and certificate upload requests require a local PDF/JPEG/PNG file selected in Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "staffEmail", "value": "" },
+    { "key": "staffPassword", "value": "" },
+    { "key": "studentId", "value": "1" },
+    { "key": "transferId", "value": "1" },
+    { "key": "transferDocumentId", "value": "1" },
+    { "key": "certificateId", "value": "1" },
+    { "key": "certificateNumber", "value": "EDU-REPLACE-ME" }
+  ],
+  "item": [
+    {
+      "name": "Anonymous transfer access is rejected",
+      "request": { "method": "GET", "url": "{{baseUrl}}/transfers" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Transfers require authentication', () => pm.response.to.have.status(401));"
+      ] } }]
+    },
+    {
+      "name": "Registrar login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"{{staffEmail}}\",\"password\":\"{{staffPassword}}\"}" },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Staff login succeeds', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "Search transfers",
+      "request": { "method": "GET", "url": "{{baseUrl}}/transfers?status=Pending&limit=50&offset=0" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Transfer list is accessible to transfer readers', () => pm.response.to.have.status(200));",
+        "pm.test('Transfer list includes pagination', () => pm.expect(pm.response.json().data.pagination).to.have.property('total'));"
+      ] } }]
+    },
+    {
+      "name": "Create incoming transfer with protected document",
+      "request": {
+        "method": "POST",
+        "body": { "mode": "formdata", "formdata": [
+          { "key": "studentId", "value": "{{studentId}}", "type": "text" },
+          { "key": "direction", "value": "Incoming", "type": "text" },
+          { "key": "transferType", "value": "School transfer", "type": "text" },
+          { "key": "transferDate", "value": "2026-09-01", "type": "text" },
+          { "key": "previousSchool", "value": "Previous School", "type": "text" },
+          { "key": "reason", "value": "Student relocation", "type": "text" },
+          { "key": "documents", "type": "file", "src": "" }
+        ] },
+        "url": "{{baseUrl}}/transfers"
+      }
+    },
+    {
+      "name": "Review transfer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"status\":\"Under Review\",\"note\":\"Documents received\"}" },
+        "url": "{{baseUrl}}/transfers/{{transferId}}/decision"
+      }
+    },
+    {
+      "name": "Retrieve protected transfer document",
+      "request": { "method": "GET", "url": "{{baseUrl}}/transfer-documents/{{transferDocumentId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Document access is authorized and non-cacheable', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); });"
+      ] } }]
+    },
+    {
+      "name": "Issue certificate with protected PDF",
+      "request": {
+        "method": "POST",
+        "body": { "mode": "formdata", "formdata": [
+          { "key": "studentId", "value": "{{studentId}}", "type": "text" },
+          { "key": "certificateType", "value": "Enrollment confirmation", "type": "text" },
+          { "key": "certificateNumber", "value": "{{certificateNumber}}", "type": "text" },
+          { "key": "issueDate", "value": "2026-09-01", "type": "text" },
+          { "key": "documents", "type": "file", "src": "" }
+        ] },
+        "url": "{{baseUrl}}/certificates"
+      }
+    },
+    {
+      "name": "List certificates",
+      "request": { "method": "GET", "url": "{{baseUrl}}/certificates?status=Issued&limit=50&offset=0" }
+    },
+    {
+      "name": "Retrieve protected issued certificate",
+      "request": { "method": "GET", "url": "{{baseUrl}}/certificates/{{certificateId}}/document" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Certificate document is returned without caching', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); });"
+      ] } }]
+    },
+    {
+      "name": "Revoke certificate",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"reason\":\"Issued in error; replacement requested\"}" },
+        "url": "{{baseUrl}}/certificates/{{certificateId}}/revoke"
+      }
+    },
+    {
+      "name": "Student report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/reports/students?search=&limit=50&offset=0" }
+    },
+    {
+      "name": "Attendance report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/reports/attendance?dateFrom=2026-09-01&dateTo=2026-09-30&limit=50&offset=0" }
+    },
+    {
+      "name": "Results report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/reports/results?limit=50&offset=0" }
+    },
+    {
+      "name": "Filtered audit history",
+      "request": { "method": "GET", "url": "{{baseUrl}}/audit-logs?action=transfer.approved&limit=50&offset=0" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Audit logs are permission-gated and paginated', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.pagination).to.have.property('total'); });"
+      ] } }]
+    }
+  ]
+}
