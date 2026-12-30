@@ -10,6 +10,9 @@ import AdmissionsPage from "../pages/AdmissionsPage.vue";
 import StudentsPage from "../pages/StudentsPage.vue";
 import AssessmentsPage from "../pages/AssessmentsPage.vue";
 import TimetablePortalPage from "../pages/TimetablePortalPage.vue";
+import RecordsPage from "../pages/RecordsPage.vue";
+import ReportsPage from "../pages/ReportsPage.vue";
+import AuditLogsPage from "../pages/AuditLogsPage.vue";
 import { authState, initializeAuth } from "../services/auth";
 
 const router = createRouter({
@@ -29,6 +32,9 @@ const router = createRouter({
     { path: "/staff-management", name: "staff-management", component: ManagementPage, meta: { requiresAuth: true, area: "staff" } },
     { path: "/assessments-results", name: "assessments-results", component: AssessmentsPage, meta: { requiresAuth: true, permissionsAny: ["assessments.read", "results.review", "results.publish", "students.read"] } },
     { path: "/timetable", name: "timetable", component: TimetablePortalPage, meta: { requiresAuth: true, permissionsAny: ["timetable.read", "timetable.manage", "academics.manage", "students.read"] } },
+    { path: "/records", name: "records-management", component: RecordsPage, meta: { requiresAuth: true, permissionsAny: ["transfers.read", "transfers.manage", "certificates.read", "certificates.issue", "certificates.revoke"] } },
+    { path: "/reports", name: "reports", component: ReportsPage, meta: { requiresAuth: true, permissionsAny: ["reports.registrations.read", "reports.students.read", "reports.enrollments.read", "reports.academics.read", "reports.attendance.read", "reports.results.read", "reports.transfers.read", "reports.certificates.read"] } },
+    { path: "/audit-logs", name: "audit-logs", component: AuditLogsPage, meta: { requiresAuth: true, permissionsAny: ["audit.read"] } },
   ],
 });
 

@@ -21,6 +21,7 @@ const copy = {
     timetable: 'Timetable',
     records: 'Transfers & certificates',
     reports: 'Reports',
+    audit: 'Audit log',
     administration: 'Administration',
     logout: 'Sign out',
     logoutFailed: 'Unable to sign out. Please try again.',
@@ -45,6 +46,7 @@ const copy = {
     recordsNote: 'Process student transfers and issue verified certificates.',
     reportsNote: 'Prepare enrollment, attendance, and academic reports.',
     administrationNote: 'Review account requests and assign secure school roles.',
+    auditNote: 'Review protected records of administrative and academic changes.',
     language: 'Language',
   },
   am: {
@@ -60,6 +62,7 @@ const copy = {
     timetable: 'የጊዜ ሰሌዳ',
     records: 'ዝውውር እና ሰርተፊኬቶች',
     reports: 'ሪፖርቶች',
+    audit: 'የኦዲት መዝገብ',
     administration: 'አስተዳደር',
     logout: 'ውጣ',
     logoutFailed: 'መውጣት አልተቻለም። እንደገና ይሞክሩ።',
@@ -84,6 +87,7 @@ const copy = {
     recordsNote: 'የተማሪ ዝውውርን ያስተናግዱ እና የተረጋገጡ ሰርተፊኬቶችን ይስጡ።',
     reportsNote: 'የምዝገባ፣ የክትትል እና የትምህርት ሪፖርቶችን ያዘጋጁ።',
     administrationNote: 'የመለያ ጥያቄዎችን ይገምግሙ እና የትምህርት ቤት ሚናዎችን ይመድቡ።',
+    auditNote: 'የአስተዳደር እና የትምህርት ለውጦችን የተጠበቀ መዝገብ ይመልከቱ።',
     language: 'ቋንቋ',
   },
 }
@@ -105,6 +109,7 @@ const workspaces = [
   { id: 'records', icon: 'file', note: 'recordsNote' },
   { id: 'reports', icon: 'report', note: 'reportsNote' },
   { id: 'administration', icon: 'settings', note: 'administrationNote' },
+  { id: 'audit', icon: 'report', note: 'auditNote' },
 ]
 
 const workspacePermissions = {
@@ -115,9 +120,10 @@ const workspacePermissions = {
   attendance: ['attendance.read', 'attendance.assign'],
   assessments: ['assessments.read', 'results.review', 'results.publish', 'students.read'],
   timetable: ['timetable.read'],
-  records: ['records.read'],
-  reports: ['reports.read'],
-  administration: ['users.manage', 'roles.manage', 'permissions.manage', 'audit.read'],
+  records: ['transfers.read', 'transfers.manage', 'certificates.read', 'certificates.issue', 'certificates.revoke'],
+  reports: ['reports.registrations.read', 'reports.students.read', 'reports.enrollments.read', 'reports.academics.read', 'reports.attendance.read', 'reports.results.read', 'reports.transfers.read', 'reports.certificates.read'],
+  administration: ['users.manage', 'roles.manage', 'permissions.manage'],
+  audit: ['audit.read'],
 }
 
 const visibleWorkspaces = computed(() => {
@@ -139,6 +145,9 @@ function openWorkspace(id) {
   else if (['teaching', 'attendance'].includes(id)) router.push({ name: 'staff-management' })
   else if (id === 'assessments') router.push({ name: 'assessments-results' })
   else if (id === 'timetable') router.push({ name: 'timetable' })
+  else if (id === 'records') router.push({ name: 'records-management' })
+  else if (id === 'reports') router.push({ name: 'reports' })
+  else if (id === 'audit') router.push({ name: 'audit-logs' })
   else if (id === 'administration') router.push({ name: 'user-management' })
 }
 
