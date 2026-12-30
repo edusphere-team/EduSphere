@@ -417,14 +417,38 @@ function createAuthRepository(database) {
       });
     },
 
-    async listAuditLogs(limit, offset) {
+    async listAuditLogs(limit, offset, filters = {}) {
+      const clauses = [];
+      const params = [];
+      for (const [key, column] of Object.entries({
+        action: "action",
+        entityType: "entity_type",
+        entityId: "entity_id",
+        dateFrom: "created_at",
+        dateTo: "created_at"
+      })) {
+        if (filters[key] === undefined || filters[key] === "") continue;
+        if (key === "dateFrom") clauses.push(`${column} >= ?`);
+        else if (key === "dateTo") clauses.push(`${column} < DATE_ADD(?, INTERVAL 1 DAY)`);
+        else clauses.push(`${column} = ?`);
+        params.push(filters[key]);
+      }
+      if (filters.search) {
+        clauses.push("(action LIKE ? OR entity_type LIKE ? OR CAST(entity_id AS CHAR) LIKE ? OR request_id LIKE ?)");
+        params.push(...Array(4).fill(`%${filters.search}%`));
+      }
+      const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
       const [rows] = await database.query(
         `SELECT id, actor_user_id, action, entity_type, entity_id, request_id,
                 summary, ip_address, created_at
-         FROM audit_logs ORDER BY id DESC LIMIT ? OFFSET ?`,
-        [limit, offset]
+         FROM audit_logs ${where} ORDER BY id DESC LIMIT ? OFFSET ?`,
+        [...params, limit, offset]
       );
-      return rows.map((row) => ({
+      const [countRows] = await database.query(
+        `SELECT COUNT(*) AS total FROM audit_logs ${where}`,
+        params
+      );
+      return { items: rows.map((row) => ({
         id: Number(row.id),
         actorUserId: row.actor_user_id === null ? null : Number(row.actor_user_id),
         action: row.action,
@@ -434,7 +458,7 @@ function createAuthRepository(database) {
         summary: typeof row.summary === "string" ? JSON.parse(row.summary) : row.summary,
         ipAddress: row.ip_address,
         createdAt: row.created_at
-      }));
+      })), total: Number(countRows[0].total), limit, offset };
     }
   };
 }

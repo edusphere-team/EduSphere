@@ -358,8 +358,32 @@ function createAuthService(repository) {
       });
     },
 
-    async listAuditLogs(limit, offset) {
-      return repository.listAuditLogs(limit, offset);
+    async listAuditLogs(limit, offset, filters = {}) {
+      for (const key of ["action", "entityType", "search"]) {
+        if (filters[key] !== undefined
+          && (typeof filters[key] !== "string" || !filters[key].trim() || filters[key].length > 100)) {
+          throw new AppError(400, "INVALID_FILTER", `${key} must be a non-empty value of no more than 100 characters.`);
+        }
+      }
+      if (filters.entityId !== undefined
+        && (!/^[1-9]\d*$/.test(String(filters.entityId)) || !Number.isSafeInteger(Number(filters.entityId)))) {
+        throw new AppError(400, "INVALID_FILTER", "entityId must be a positive integer.");
+      }
+      for (const key of ["dateFrom", "dateTo"]) {
+        if (filters[key] === undefined) continue;
+        const value = filters[key];
+        const parsedDate = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+          ? new Date(`${value}T00:00:00.000Z`)
+          : null;
+        if (!parsedDate || !Number.isFinite(parsedDate.getTime())
+          || parsedDate.toISOString().slice(0, 10) !== value) {
+          throw new AppError(400, "INVALID_DATE", `${key} must be a valid YYYY-MM-DD date.`);
+        }
+      }
+      if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) {
+        throw new AppError(400, "INVALID_DATE_RANGE", "The start date must be on or before the end date.");
+      }
+      return repository.listAuditLogs(limit, offset, filters);
     }
   };
 }

@@ -86,8 +86,25 @@ function createAccessController(authService, clearSessionCookie) {
 
     async listAuditLogs(req, res) {
       const { limit, offset } = pagination(req.query);
-      const logs = await authService.listAuditLogs(limit, offset);
-      res.status(200).json({ data: { logs } });
+      const filters = {};
+      const allowed = new Set(["limit", "offset", "action", "entityType", "entityId", "dateFrom", "dateTo", "search"]);
+      for (const key of Object.keys(req.query)) {
+        if (!allowed.has(key)) throw new AppError(400, "INVALID_FILTER", `${key} is not a supported audit filter.`);
+      }
+      for (const key of ["action", "entityType", "entityId", "dateFrom", "dateTo", "search"]) {
+        const value = req.query[key];
+        if (value !== undefined && typeof value !== "string") {
+          throw new AppError(400, "INVALID_FILTER", `${key} must have one value.`);
+        }
+        if (value !== undefined && value !== "") filters[key] = value;
+      }
+      const result = await authService.listAuditLogs(limit, offset, filters);
+      const logs = Array.isArray(result) ? result : result.items;
+      res.status(200).json({ data: { logs, pagination: {
+        total: Array.isArray(result) ? result.length : result.total,
+        limit,
+        offset
+      } } });
     }
   };
 }
