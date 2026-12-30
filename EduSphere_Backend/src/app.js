@@ -34,6 +34,10 @@ const createStudentPortalController = require("./controllers/studentPortalContro
 const createStudentPortalRepository = require("./repositories/studentPortalRepository");
 const createStudentPortalService = require("./services/studentPortalService");
 const createStudentPortalRoutes = require("./routes/v1/studentPortalRoutes");
+const createRecordsController = require("./controllers/recordsController");
+const createRecordsRepository = require("./repositories/recordsRepository");
+const createRecordsService = require("./services/recordsService");
+const createRecordsRoutes = require("./routes/v1/recordsRoutes");
 
 function createApp({
   database = require("./config/database"),
@@ -43,6 +47,7 @@ function createApp({
   assessmentService,
   timetableService,
   studentPortalService,
+  recordsService,
   privateFileStore,
   logger = console,
   appConfig = config
@@ -75,6 +80,11 @@ function createApp({
   const resolvedStudentPortalService = studentPortalService
     || createStudentPortalService(createStudentPortalRepository(database));
   const studentPortalController = createStudentPortalController(resolvedStudentPortalService, resolvedPrivateFileStore);
+  const resolvedRecordsService = recordsService || createRecordsService(
+    createRecordsRepository(database),
+    resolvedPrivateFileStore
+  );
+  const recordsController = createRecordsController(resolvedRecordsService);
 
   app.disable("x-powered-by");
   app.use(cors({ origin: appConfig.frontendOrigin, credentials: true }));
@@ -94,6 +104,7 @@ function createApp({
   app.use("/api/v1", createAssessmentRoutes(assessmentController, authService, appConfig));
   app.use("/api/v1", createTimetableRoutes(timetableController, authService, appConfig));
   app.use("/api/v1", createStudentPortalRoutes(studentPortalController, authService, appConfig));
+  app.use("/api/v1", createRecordsRoutes(recordsController, authService, appConfig));
   app.use("/api/v1", createHealthRoutes(healthController));
   app.get("/api/health", healthController);
   app.use(notFound);
