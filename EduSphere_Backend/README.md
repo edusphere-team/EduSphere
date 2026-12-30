@@ -36,6 +36,25 @@ and production build instructions.
   permissions. Import
   `postman/phase7_timetable_student_portal.postman_collection.json` for
   timetable and student-access API checks.
+- Apply migration 007 after migration 006 for transfer/certificate metadata and
+  history, attendance correction history, audit trigger, and report/records
+  permissions. Transfer routes are `/api/v1/transfers` and
+  `/api/v1/transfer-documents/:id`; registrar decisions use
+  `POST /api/v1/transfers/:id/decision`. Certificate routes are
+  `/api/v1/certificates`, `/api/v1/certificates/:id/document`,
+  `/api/v1/certificates/:id/history`, and
+  `POST /api/v1/certificates/:id/revoke`. Uploaded files use the configured
+  private document store and require the corresponding transfer or certificate
+  read permission for retrieval.
+- Permission-specific report endpoints are
+  `GET /api/v1/reports/{registrations,students,enrollments,grades,attendance,results,transfers,certificates}`.
+  Attendance-controller and teacher reports are limited to their assigned
+  records; results not available for review/publication are limited to
+  published records. Audit history remains restricted by `audit.read` and
+  supports `search`, `action`, `entityType`, `entityId`, `dateFrom`, and
+  `dateTo` filters. Import
+  `postman/phase8_records_reports_audit.postman_collection.json` for API
+  examples and permission checks.
 - Official result rounding, missing-mark treatment, averages, and rankings are
   deliberately deferred. Incomplete mark sets cannot be submitted, and
   published subject results remain high precision without official rounding.
@@ -54,10 +73,11 @@ and production build instructions.
 - `src/middleware/` — not-found and centralized error handling.
 - `database/migrations/` — MySQL schema migrations.
 
-Apply migrations 001–006 in order. Bootstrap the first administrator in an
+Apply migrations 001–007 in order. Bootstrap the first administrator in an
 interactive terminal with `npm run bootstrap:super-admin`; the command refuses
 to run after an active Super Admin has been created. Import
 `postman/phase2_auth_rbac.postman_collection.json` and
 `postman/phase3_academic_staff.postman_collection.json` and
 `postman/phase6_assessments_results.postman_collection.json` and
-`postman/phase7_timetable_student_portal.postman_collection.json` to exercise the APIs.
+`postman/phase7_timetable_student_portal.postman_collection.json` and
+`postman/phase8_records_reports_audit.postman_collection.json` to exercise the APIs.
